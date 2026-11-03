@@ -20,6 +20,12 @@ variable "aws_region" {
   default     = "us-east-1"
 }
 
+variable "allow_unauthenticated_identities" {
+  description = "Let signed-out users send telemetry with guest credentials from the identity pool"
+  type        = bool
+  default     = true
+}
+
 variable "firehose_buffer_size_mb" {
   description = "Firehose buffer size in MB before delivery to S3"
   type        = number

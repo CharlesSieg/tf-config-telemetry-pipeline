@@ -1,9 +1,11 @@
 # ------------------------------------------------------------------------------
-# Pinpoint → Firehose Role
+# App → Firehose Role (assumed by devices through the Cognito identity pool)
 # ------------------------------------------------------------------------------
 
-resource "aws_iam_role" "pinpoint_firehose" {
-  name = "${local.name_prefix}-pinpoint-firehose"
+# Treat this role as public: anyone with the app can extract its credentials,
+# so it gets exactly one action on exactly one stream.
+resource "aws_iam_role" "app_firehose" {
+  name = "${local.name_prefix}-app-firehose"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -11,12 +13,15 @@ resource "aws_iam_role" "pinpoint_firehose" {
       {
         Effect = "Allow"
         Principal = {
-          Service = "pinpoint.amazonaws.com"
+          Federated = "cognito-identity.amazonaws.com"
         }
-        Action = "sts:AssumeRole"
+        Action = "sts:AssumeRoleWithWebIdentity"
         Condition = {
           StringEquals = {
-            "aws:SourceAccount" = local.account_id
+            "cognito-identity.amazonaws.com:aud" = aws_cognito_identity_pool.telemetry.id
+          }
+          "ForAnyValue:StringLike" = {
+            "cognito-identity.amazonaws.com:amr" = var.allow_unauthenticated_identities ? ["authenticated", "unauthenticated"] : ["authenticated"]
           }
         }
       }
@@ -24,19 +29,16 @@ resource "aws_iam_role" "pinpoint_firehose" {
   })
 }
 
-resource "aws_iam_role_policy" "pinpoint_firehose" {
-  name = "${local.name_prefix}-pinpoint-firehose"
-  role = aws_iam_role.pinpoint_firehose.id
+resource "aws_iam_role_policy" "app_firehose" {
+  name = "${local.name_prefix}-app-firehose"
+  role = aws_iam_role.app_firehose.id
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Allow"
-        Action = [
-          "firehose:PutRecord",
-          "firehose:PutRecordBatch"
-        ]
+        Effect   = "Allow"
+        Action   = "firehose:PutRecordBatch"
         Resource = aws_kinesis_firehose_delivery_stream.telemetry.arn
       }
     ]

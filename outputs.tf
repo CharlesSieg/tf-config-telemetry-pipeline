@@ -1,6 +1,11 @@
-output "pinpoint_application_id" {
-  description = "Pinpoint application ID"
-  value       = aws_pinpoint_app.telemetry.application_id
+output "identity_pool_id" {
+  description = "Cognito identity pool ID the app uses to get AWS credentials"
+  value       = aws_cognito_identity_pool.telemetry.id
+}
+
+output "firehose_delivery_stream_name" {
+  description = "Firehose delivery stream name the app records to"
+  value       = aws_kinesis_firehose_delivery_stream.telemetry.name
 }
 
 output "telemetry_bucket_name" {
@@ -19,7 +24,7 @@ output "athena_results_bucket_name" {
 }
 
 output "firehose_delivery_stream_arn" {
-  description = "Kinesis Firehose delivery stream ARN"
+  description = "Firehose delivery stream ARN"
   value       = aws_kinesis_firehose_delivery_stream.telemetry.arn
 }
 
